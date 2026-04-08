@@ -1,0 +1,7 @@
+{
+  "name": "ProjectsUTS",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular"
+}
