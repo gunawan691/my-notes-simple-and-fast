@@ -1,27 +1,156 @@
-#container {
-  text-align: center;
+// Variabel warna tambahan
+$primary-color: #3880ff;
+$gold-color: #ffd700; // Emas murni
+$gold-dark: #ccac00;  // Emas tua untuk gradasi
+$bg-light: #f8f9fa;
 
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+.note-card {
+  --background: #ffffff;
+  margin-bottom: 16px;
+  border-radius: 16px; 
+  border: 1px solid rgba(0, 0, 0, 0.03);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.04);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+
+  &:active {
+    transform: scale(0.96);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+    --background: #fdfdfd;
+  }
+
+  .note-title {
+    font-weight: 800;
+    font-size: 1.15rem;
+    color: #1a1a1a;
+    letter-spacing: -0.3px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+
+    // --- STYLING LONCENG EMAS ---
+    ion-icon[name="notifications"] {
+      margin-right: 8px;
+      font-size: 1.25rem;
+      color: $gold-color;
+      // Memberikan efek kilau emas
+      filter: drop-shadow(0 0 2px rgba($gold-dark, 0.5));
+      animation: bell-ring 2s infinite cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+  }
+
+  .note-excerpt {
+    color: #757575;
+    line-height: 1.4;
+    font-size: 0.95rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }
 
-#container strong {
-  font-size: 20px;
-  line-height: 26px;
+// Styling Badge Waktu Alarm (Sekarang senada dengan emas)
+ion-badge {
+  --background: #fff9e6; // Kuning sangat muda
+  --color: #b39700;      // Teks emas gelap agar terbaca
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba($gold-color, 0.3);
 }
 
-#container p {
-  font-size: 16px;
-  line-height: 22px;
-
-  color: #8c8c8c;
-
-  margin: 0;
+// Styling Tombol Pilih Waktu di dalam Modal
+ion-datetime-button {
+  --background: #f4f5f8;
+  --color: #3880ff;
+  --border-radius: 10px;
+  font-weight: bold;
+  
+  &::part(native) {
+    padding: 10px 15px;
+    border: 1px solid rgba(56, 128, 255, 0.2);
+  }
 }
 
-#container a {
-  text-decoration: none;
+ion-note {
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.8;
+}
+
+.title-input {
+  font-size: 2rem;
+  font-weight: 800;
+  --padding-start: 0;
+  margin-top: 10px;
+  color: #1a1a1a;
+  --placeholder-color: #ccc;
+  --placeholder-font-weight: 400;
+}
+
+.content-input {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  --padding-start: 0;
+  color: #444;
+  min-height: 70vh;
+}
+
+ion-searchbar {
+  --background: #ffffff;
+  --border-radius: 14px;
+  --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  padding: 8px 16px 16px 16px;
+  
+  .searchbar-input-container {
+    border: 1px solid #eee;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 100px;
+  animation: fadeIn 0.8s ease-in-out;
+  
+  ion-icon {
+    font-size: 90px;
+    color: $primary-color;
+    margin-bottom: 20px;
+    filter: drop-shadow(0 10px 15px rgba(56, 128, 255, 0.2));
+  }
+  
+  p {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #a0a0a0;
+  }
+}
+
+ion-fab-button {
+  --background: linear-gradient(135deg, #3880ff 0%, #3171e0 100%);
+  --box-shadow: 0 8px 20px rgba(49, 113, 224, 0.4);
+  --border-radius: 16px;
+}
+
+// ANIMASI
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 0.6; transform: translateY(0); }
+}
+
+// Efek Lonceng Goyang yang lebih agresif & mewah
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  5%, 15% { transform: rotate(15deg); }
+  10%, 20% { transform: rotate(-15deg); }
+  25% { transform: rotate(0); }
 }

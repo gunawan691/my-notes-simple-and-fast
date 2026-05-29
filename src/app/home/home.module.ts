@@ -6,14 +6,17 @@ import { HomePage } from './home.page';
 
 import { HomePageRoutingModule } from './home-routing.module';
 
-
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
-    IonicModule,
+    // MODIFIKASI DI SINI BOSS:
+    IonicModule.forRoot({
+      animated: false,      // Matiin animasi geser-geser
+      rippleEffect: false   // Matiin efek klik tombol (ombak) biar makin responsif
+    }),
     HomePageRoutingModule
   ],
-  declarations: [HomePage]
+  declarations: []
 })
 export class HomePageModule {}
