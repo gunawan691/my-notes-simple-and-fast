@@ -5,7 +5,7 @@ $gold-dark: #ccac00;  // Emas tua untuk gradasi
 $bg-light: #f8f9fa;
 
 .note-card {
-  --background: #ffffff;
+  --background: var(--ion-card-background, #ffffff);
   margin-bottom: 16px;
   border-radius: 16px; 
   border: 1px solid rgba(0, 0, 0, 0.03);
@@ -13,16 +13,17 @@ $bg-light: #f8f9fa;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
 
-  &:active {
-    transform: scale(0.96);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
-    --background: #fdfdfd;
-  }
+ &:active {
+  transform: scale(0.96);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+  --background: var(--ion-card-background);
+}
 
   .note-title {
     font-weight: 800;
-    font-size: 1.15rem;
-    color: #1a1a1a;
+    // PERBAIKAN: Ukuran judul adaptif mengikuti lebar layar HP/Tablet (Min: 16px, Max: 22px)
+    font-size: clamp(1rem, 2vw + 0.8rem, 1.35rem);
+   color: var(--ion-text-color);
     letter-spacing: -0.3px;
     margin-bottom: 4px;
     display: flex;
@@ -40,12 +41,13 @@ $bg-light: #f8f9fa;
   }
 
   .note-excerpt {
-    color: #757575;
+    color: var(--ion-color-medium);
     line-height: 1.4;
-    font-size: 0.95rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    // PERBAIKAN: Ukuran cuplikan teks adaptif (Min: 13.6px, Max: 16px)
+    font-size: clamp(0.85rem, 1vw + 0.7rem, 1rem);
+    display: block;
+    line-clamp: 2;
+    -webkit-line-clamp: 2; /* Tetap dipasang sebagai backup HP super jadul */
     overflow: hidden;
   }
 }
@@ -85,30 +87,33 @@ ion-note {
 }
 
 .title-input {
-  font-size: 2rem;
+  // PERBAIKAN: Judul input saat nulis catatan otomatis membesar proporsional jika di layar tablet
+  font-size: clamp(1.5rem, 4vw + 1rem, 2.5rem);
   font-weight: 800;
   --padding-start: 0;
   margin-top: 10px;
-  color: #1a1a1a;
-  --placeholder-color: #ccc;
+  --color: var(--ion-text-color);
+  --placeholder-color: var(--ion-color-medium);
   --placeholder-font-weight: 400;
 }
 
 .content-input {
-  font-size: 1.1rem;
+  // PERBAIKAN: Ukuran teks mengetik adaptif agar mata tidak sakit di layar tablet lebar
+  font-size: clamp(1rem, 1.5vw + 0.8rem, 1.25rem);
   line-height: 1.6;
   --padding-start: 0;
-  color: #444;
+  --color: var(--ion-text-color);
   min-height: 70vh;
 }
 
 ion-searchbar {
-  --background: #ffffff;
+  --background: var(--ion-item-background, var(--ion-background-color));
   --border-radius: 14px;
   --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   padding: 8px 16px 16px 16px;
   
-  .searchbar-input-container {
+  // PERBAIKAN: Menggunakan kodingan part resmi Ionic shadow DOM agar border pencarian ter-render rata di semua HP
+  &::part(container) {
     border: 1px solid #eee;
   }
 }
@@ -122,14 +127,15 @@ ion-searchbar {
   animation: fadeIn 0.8s ease-in-out;
   
   ion-icon {
-    font-size: 90px;
+    // PERBAIKAN: Ukuran ikon empty state adaptif agar tidak terlalu raksasa di tablet
+    font-size: clamp(60px, 10vw, 90px);
     color: $primary-color;
     margin-bottom: 20px;
     filter: drop-shadow(0 10px 15px rgba(56, 128, 255, 0.2));
   }
   
   p {
-    font-size: 1.1rem;
+    font-size: clamp(0.95rem, 1.5vw + 0.7rem, 1.2rem);
     font-weight: 600;
     color: #a0a0a0;
   }
@@ -153,4 +159,14 @@ ion-fab-button {
   5%, 15% { transform: rotate(15deg); }
   10%, 20% { transform: rotate(-15deg); }
   25% { transform: rotate(0); }
+}
+
+ion-input,
+ion-textarea {
+  --color: var(--ion-text-color);
+}
+
+ion-input::part(native),
+ion-textarea::part(native) {
+  color: var(--ion-text-color);
 }

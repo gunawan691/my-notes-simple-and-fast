@@ -1,145 +1,160 @@
-<ion-header [translucent]="true" class="ion-no-border">
-  <ion-toolbar color="primary">
-    <ion-title> My Notes - Simple And Fast</ion-title>
-  </ion-toolbar>
-  
-  <ion-toolbar color="primary">
-    <ion-searchbar 
-      placeholder="Cari catatan..." 
-      [(ngModel)]="searchTerm" 
-      animated="true"
-      style="padding-bottom: 10px;">
-    </ion-searchbar>
-  </ion-toolbar>
-</ion-header>
+  <ion-header [translucent]="true" class="ion-no-border">
+    <ion-toolbar color="primary">
+      <ion-title>My Notes - Simple And Fast</ion-title>
+    </ion-toolbar>
+    
+    <ion-toolbar color="primary">
+      <ion-searchbar 
+        placeholder="Cari catatan..." 
+        [(ngModel)]="searchTerm" 
+        animated="true"
+        style="padding-bottom: 10px;">
+      </ion-searchbar>
+    </ion-toolbar>
+  </ion-header>
 
-<ion-content class="ion-padding">
-  
-  <div class="empty-state" *ngIf="notes.length === 0" style="text-align: center; margin-top: 50px; color: #888;">
-    <ion-icon name="document-text-outline" style="font-size: 70px; opacity: 0.5;"></ion-icon>
-    <p>Belum ada catatan. Klik tombol + untuk menambah.</p>
-  </div>
+  <ion-content class="ion-padding">
+    
+    <div class="empty-state" *ngIf="notes.length === 0" style="text-align: center; margin-top: 50px; color: #888;">
+      <ion-icon name="document-text-outline" style="font-size: 70px; opacity: 0.5;"></ion-icon>
+      <p>Belum ada catatan. Klik tombol + untuk menambah.</p>
+    </div>
 
-  <div *ngIf="notes.length > 0 && filteredNotes.length === 0" style="text-align: center; margin-top: 50px; color: #888;">
-    <ion-icon name="search-outline" style="font-size: 50px; opacity: 0.5;"></ion-icon>
-    <p>Catatan "{{ searchTerm }}" tidak ditemukan.</p>
-  </div>
+    <div *ngIf="notes.length > 0 && filteredNotes.length === 0" style="text-align: center; margin-top: 50px; color: #888;">
+      <ion-icon name="search-outline" style="font-size: 50px; opacity: 0.5;"></ion-icon>
+      <p>Catatan "{{ searchTerm }}" tidak ditemukan.</p>
+    </div>
 
-  <ion-list lines="none">
-    <ion-item-sliding *ngFor="let note of filteredNotes">
-      
-      <ion-item button (click)="openNote(note)" class="note-card">
-        <ion-label>
-          <div style="display: flex; justify-content: space-between; align-items: baseline;">
-            <h2 class="note-title">
-              <ion-icon name="notifications" *ngIf="note.reminder && isFuture(note.reminder)" style="color: #ffd700; margin-right: 8px; font-size: 1.25rem;"></ion-icon>
-              {{ note.title || 'Tanpa Judul' }}
-            </h2>
+    <ion-grid class="ion-no-padding">
+      <ion-row>
+        <ion-col size="12" size-md="6" size-xl="4" class="ion-no-padding" style="padding: 4px 8px;" *ngFor="let note of filteredNotes">
+          
+          <ion-list lines="none" style="background: transparent; padding: 0;">
+            <ion-item-sliding #slidingItem>
+              
+              <ion-item-options side="start">
+                <ion-item-option [color]="note.isPinned ? 'warning' : 'success'" (click)="togglePin(note, $event); slidingItem.close()">
+                  <ion-icon slot="top" [name]="note.isPinned ? 'pin-sharp' : 'pin-outline'"></ion-icon>
+                  <span style="font-size: 0.8rem; font-weight: 600;">
+                    {{ note.isPinned ? 'Lepas' : 'Sematkan' }}
+                  </span>
+                </ion-item-option>
+              </ion-item-options>
+
+              <ion-item button (click)="openNote(note)" class="note-card">
+                <ion-label style="width: 100%;">
+                  <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <h2 class="note-title" style="display: flex; align-items: center; gap: 6px; flex: 1; padding-right: 8px;">
+                      <ion-icon name="pin-sharp" *ngIf="note.isPinned" style="color: #ff4961; font-size: 1.1rem; flex-shrink: 0;"></ion-icon>
+                      <ion-icon name="notifications" *ngIf="note.reminder && isFuture(note.reminder)" style="color: #ffd700; font-size: 1.1rem; flex-shrink: 0;"></ion-icon>
+                      <span style="word-break: break-word;">{{ note.title }}</span>
+                    </h2>
+                    
+                    <ion-note color="medium" style="font-size: 0.75rem; flex-shrink: 0;">
+                      {{ note.createdAt | date:'dd/MM/yy' }}
+                    </ion-note>
+                  </div>
+
+                  <p class="note-excerpt" style="margin-top: 6px;">{{ note.content || 'Belum ada isi...' }}</p>
+                  
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                    <ion-note color="medium" style="font-size: 0.7rem;">
+                      Dibuat jam: {{ note.createdAt | date:'HH:mm' }}
+                    </ion-note>
+
+                    <ion-badge color="light" *ngIf="note.reminder && isFuture(note.reminder)" style="font-size: 0.65rem; font-weight: 600; padding: 4px 8px; display: flex; align-items: center; gap: 4px;">
+                      <ion-icon name="alarm-outline"></ion-icon> 
+                      {{ note.reminder | date:'dd MMM, HH:mm' }}
+                    </ion-badge>
+                  </div>
+                </ion-label>
+              </ion-item>
+
+              <ion-item-options side="end">
+                <ion-item-option color="danger" (click)="deleteNote(note.id)">
+                  <ion-icon slot="icon-only" name="trash"></ion-icon>
+                </ion-item-option>
+              </ion-item-options>
+
+            </ion-item-sliding>
+          </ion-list>
+
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+
+    <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+      <ion-fab-button (click)="addNewNote()">
+        <ion-icon name="add"></ion-icon>
+      </ion-fab-button>
+    </ion-fab>
+
+    <ion-modal [isOpen]="isModalOpen" (didDismiss)="isModalOpen = false">
+      <ng-template>
+        <ion-header class="ion-no-border">
+          <ion-toolbar>
+            <ion-buttons slot="start">
+              <ion-button (click)="closeAndSave()" style="font-weight: bold;">
+                <ion-icon name="chevron-back" slot="start"></ion-icon>
+                SIMPAN
+              </ion-button>
+            </ion-buttons>
             
-            <ion-note color="medium" style="font-size: 0.75rem;">
-              {{ note.createdAt | date:'dd/MM/yy' }}
-            </ion-note>
+            <ion-buttons slot="end">
+              <ion-button color="primary" (click)="shareNote(selectedNote!)">
+                <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
+              </ion-button>
+
+              <ion-button color="danger" (click)="deleteNote(selectedNote!.id)">
+                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+              </ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+
+        <ion-content class="ion-padding" *ngIf="selectedNote">
+          <div style="background: var(--ion-color-light);padding:10px;border-radius:12px;margin-bottom:15px;display:flex;align-items:center;justify-content:space-between;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <ion-icon name="notifications-outline" color="primary"></ion-icon>
+              <ion-label style="font-size: 0.9rem; font-weight: 500;">Ingatkan saya</ion-label>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: 5px;">
+              <ion-datetime-button datetime="reminder"></ion-datetime-button>
+
+              <ion-button fill="clear" color="danger" size="small" *ngIf="selectedNote.reminder" (click)="removeReminder()">
+                <ion-icon slot="icon-only" name="close-circle"></ion-icon>
+              </ion-button>
+            </div>
           </div>
 
-          <p class="note-excerpt">{{ note.content || 'Belum ada isi...' }}</p>
-          
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-            <ion-note color="medium" style="font-size: 0.7rem;">
-                Dibuat jam: {{ note.createdAt | date:'HH:mm' }}
-            </ion-note>
+          <ion-modal [keepContentsMounted]="true">
+            <ng-template>
+              <ion-datetime 
+                id="reminder" 
+                presentation="date-time" 
+                [(ngModel)]="selectedNote.reminder"
+                [showDefaultButtons]="true"
+                doneText="Setel"
+                cancelText="Batal">
+                <span slot="title">Pilih Waktu Pengingat</span>
+              </ion-datetime>
+            </ng-template>
+          </ion-modal>
 
-            <ion-badge color="light" *ngIf="note.reminder && isFuture(note.reminder)" style="font-size: 0.65rem; font-weight: 600; padding: 4px 8px; display: flex; align-items: center; gap: 4px;">
-              <ion-icon name="alarm-outline"></ion-icon> 
-              {{ note.reminder | date:'dd MMM, HH:mm' }}
-            </ion-badge>
-          </div>
-        </ion-label>
-      </ion-item>
-
-      <ion-item-options side="end">
-        <ion-item-option color="danger" (click)="deleteNote(note.id)">
-          <ion-icon slot="icon-only" name="trash"></ion-icon>
-        </ion-item-option>
-      </ion-item-options>
-
-    </ion-item-sliding>
-  </ion-list>
-
-  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button (click)="addNewNote()">
-      <ion-icon name="add"></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
-
-  <ion-modal [isOpen]="isModalOpen" (didDismiss)="isModalOpen = false">
-    <ng-template>
-      <ion-header class="ion-no-border">
-        <ion-toolbar>
-          <ion-buttons slot="start">
-            <ion-button (click)="closeAndSave()" style="font-weight: bold;">
-              <ion-icon name="chevron-back" slot="start"></ion-icon>
-              SIMPAN
-            </ion-button>
-          </ion-buttons>
-          
-          <ion-buttons slot="end">
-            <ion-button color="primary" (click)="shareNote(selectedNote!)">
-              <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
-            </ion-button>
-
-            <ion-button color="danger" (click)="deleteNote(selectedNote!.id)">
-              <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-            </ion-button>
-          </ion-buttons>
-        </ion-toolbar>
-      </ion-header>
-
-      <ion-content class="ion-padding" *ngIf="selectedNote">
-        <div style="background: #f4f5f8; padding: 10px; border-radius: 12px; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <ion-icon name="notifications-outline" color="primary"></ion-icon>
-            <ion-label style="font-size: 0.9rem; font-weight: 500;">Ingatkan saya</ion-label>
-          </div>
-          
-          <div style="display: flex; align-items: center; gap: 5px;">
-            <ion-datetime-button datetime="reminder"></ion-datetime-button>
-
-            <ion-button fill="clear" color="danger" size="small" *ngIf="selectedNote.reminder" (click)="removeReminder()">
-              <ion-icon slot="icon-only" name="close-circle"></ion-icon>
-            </ion-button>
-          </div>
-        </div>
-
-        <ion-modal [keepContentsMounted]="true">
-          <ng-template>
-            <ion-datetime 
-              id="reminder" 
-              presentation="date-time" 
-              [(ngModel)]="selectedNote.reminder"
-              [showDefaultButtons]="true"
-              doneText="Setel"
-              cancelText="Batal">
-              <span slot="title">Pilih Waktu Pengingat</span>
-            </ion-datetime>
-          </ng-template>
-        </ion-modal>
-
-        <ion-input 
-          placeholder="Judul" 
-          [(ngModel)]="selectedNote.title" 
-          class="title-input"
-          style="margin-bottom: 20px;">
+          <ion-input
+          placeholder="Judul"
+          [(ngModel)]="selectedNote.title"
+          class="title-input">
         </ion-input>
-        
-        <ion-textarea 
-          placeholder="Mau catat apa hari ini?" 
-          [(ngModel)]="selectedNote.content" 
-          [autoGrow]="true" 
-          rows="15"
+
+        <ion-textarea
+          placeholder="Mau catat apa hari ini?"
+          [(ngModel)]="selectedNote.content"
           class="content-input">
         </ion-textarea>
-      </ion-content>
-    </ng-template>
-  </ion-modal>
+        </ion-content>
+      </ng-template>
+    </ion-modal>
 
-</ion-content>
+  </ion-content>

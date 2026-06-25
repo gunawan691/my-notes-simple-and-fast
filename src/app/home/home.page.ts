@@ -6,8 +6,7 @@ import { CommonModule } from '@angular/common';
 // IMPORT PLUGIN
 import { LocalNotifications, ActionPerformed } from '@capacitor/local-notifications';
 import { App } from '@capacitor/app';
-import { Share } from '@capacitor/share'; // Pakai Capacitor Share lebih stabil
-import { Filesystem } from '@capacitor/filesystem'; // Tambahan izin storage
+import { Share } from '@capacitor/share'; 
 
 interface Note {
   id: number;
@@ -15,6 +14,7 @@ interface Note {
   content: string;
   createdAt: number;
   reminder?: string; 
+  isPinned?: boolean; 
 }
 
 @Component({
@@ -35,12 +35,10 @@ export class HomePage implements OnInit {
   async ngOnInit() {
     this.loadFromStorage();
     
-    // 1. Pembersih otomatis tiap 1 menit
     setInterval(() => {
       this.autoRefreshNotes();
     }, 60000);
 
-    // 2. Listener klik notifikasi
     LocalNotifications.addListener('localNotificationActionPerformed', (notification: ActionPerformed) => {
       const noteIdFromNotif = notification.notification.extra?.noteId;
       if (noteIdFromNotif) {
@@ -51,11 +49,9 @@ export class HomePage implements OnInit {
       }
     });
 
-    // 3. Tombol Back Android
     App.addListener('backButton', async () => {
       if (this.isModalOpen) {
-        this.isModalOpen = false;
-        this.selectedNote = null;
+        await this.closeAndSave();
       } else {
         const alert = await this.alertController.create({
           header: 'Keluar Aplikasi?',
@@ -69,36 +65,30 @@ export class HomePage implements OnInit {
       }
     });
 
-    // 4. LOGIKA IZIN CERDAS (Gabungan Notif & Storage)
-    this.mintaIzinAplikasi();
+    //this.mintaIzinAplikasi();
   }
 
   async mintaIzinAplikasi() {
     try {
-      // Cek Izin Notifikasi
       const statusNotif = await LocalNotifications.checkPermissions();
+
+      console.log('Notification Permission:', statusNotif);
+
       if (statusNotif.display !== 'granted') {
-        await LocalNotifications.requestPermissions();
-      }
+      const result = await LocalNotifications.requestPermissions();
+      console.log('Permission Result:', result);
+    }
 
-      // Cek Izin Storage (Penting buat fitur Share di Android tertentu)
-      const statusFile = await Filesystem.checkPermissions();
-      if (statusFile.publicStorage !== 'granted') {
-        await Filesystem.requestPermissions();
-      }
-
-      // Buat Channel Notifikasi
       await LocalNotifications.createChannel({
-        id: 'alarm--My Notes - Simple And Fast',
-        name: 'My Notes - Simple And Fast',
+        id: 'notes_alarm',
+        name: 'Pengingat Catatan',
         importance: 5,
         description: 'Channel pengingat catatan',
-        sound: undefined,
         visibility: 1,
         vibration: true
       });
-    } catch (e) {
-      console.log("Sistem Izin Belum Siap");
+    } catch (e: any) {
+      console.error(e);
     }
   }
 
@@ -125,6 +115,12 @@ export class HomePage implements OnInit {
   }
 
   saveToStorage() {
+    this.notes.sort((a, b) => {
+      const pinA = a.isPinned ? 1 : 0;
+      const pinB = b.isPinned ? 1 : 0;
+      if (pinA !== pinB) return pinB - pinA;
+      return b.createdAt - a.createdAt;
+    });
     localStorage.setItem('my_simple_notes', JSON.stringify(this.notes));
   }
 
@@ -142,14 +138,33 @@ export class HomePage implements OnInit {
     );
   }
 
+  togglePin(note: Note, event?: Event) {
+    if (event) {
+      event.stopPropagation(); 
+    }
+    
+    note.isPinned = !note.isPinned;
+    
+    if (this.selectedNote && this.selectedNote.id === note.id) {
+      this.selectedNote.isPinned = note.isPinned;
+    }
+
+    const index = this.notes.findIndex(n => n.id === note.id);
+    if (index !== -1) {
+      this.notes[index].isPinned = note.isPinned;
+      this.saveToStorage(); 
+      this.notes = [...this.notes]; 
+    }
+  }
+
   addNewNote() {
     const newNote: Note = { 
       id: Date.now(), 
       title: '', 
       content: '',
-      createdAt: Date.now() 
+      createdAt: Date.now(),
+      isPinned: false
     };
-    this.notes.unshift(newNote); 
     this.openNote(newNote);
   }
 
@@ -161,52 +176,109 @@ export class HomePage implements OnInit {
   async scheduleNotification(note: Note) {
     if (!note.reminder) return;
     const alarmDate = new Date(note.reminder);
-    if (alarmDate <= new Date()) return;
 
-    const notificationId = Math.floor(note.id / 1000);
+    console.log('Reminder Date:', note.reminder);
+    console.log('Alarm Date:', alarmDate);
+    console.log('Current Date:', new Date());
+
+    if (alarmDate <= new Date()) {
+      console.log('Reminder dibatalkan karena waktu sudah lewat');
+      return;
+}
+
+    const notificationId = note.id % 2147483647;
     await LocalNotifications.cancel({ notifications: [{ id: notificationId }] });
 
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          title: `⏰ Pengingat: ${note.title || 'Catatan Baru'}`,
-          body: note.content || 'Klik untuk lihat detailnya!',
-          id: notificationId,
-          schedule: { at: alarmDate },
-          channelId: 'alarm--My Notes - Simple And Fast',
-          sound: 'default',
-          extra: {
-            noteId: note.id 
+    try {
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            title: `⏰ Pengingat: ${note.title || 'Catatan Baru'}`,
+            body: note.content || 'Klik untuk lihat detailnya!',
+            id: notificationId,
+            schedule: { at: alarmDate },
+            channelId: 'notes_alarm',
+            sound: 'default',
+            extra: { noteId: note.id }
           }
-        }
-      ]
-    });
+        ]
+      });
+
+      const pending = await LocalNotifications.getPending();
+      console.log('Pending Notifications:', pending);
+
+    } catch (err) {
+      console.error('Schedule Error:', err);
+    }
   }
 
   async removeReminder() {
     if (this.selectedNote) {
-      const notificationId = Math.floor(this.selectedNote.id / 1000);
+     const notificationId = this.selectedNote.id % 2147483647;
       await LocalNotifications.cancel({ notifications: [{ id: notificationId }] });
       this.selectedNote.reminder = undefined;
     }
   }
 
+  // 🛠️ LOGIKA VALIDASI PERINGATAN KETAT DI SINI BOS
   async closeAndSave() {
     if (this.selectedNote) {
+      const trimmedTitle = (this.selectedNote.title || '').trim();
+      const trimmedContent = (this.selectedNote.content || '').trim();
+
+      // Skenario 1: Jika dua-duanya kosong total, langsung tutup tanpa simpan apa-apa
+      if (!trimmedTitle && !trimmedContent) {
+        this.notes = this.notes.filter(n => n.id !== this.selectedNote!.id);
+        this.saveToStorage();
+        this.isModalOpen = false;
+        this.selectedNote = null;
+        return;
+      }
+
+      // Skenario 2: Jika judul belum diisi tapi catatan sudah ada isi
+      if (!trimmedTitle && trimmedContent) {
+        const alert = await this.alertController.create({
+          header: 'Judul Kosong',
+          message: 'Tolong isi judul catatan Anda terlebih dahulu.',
+          buttons: ['OK']
+        });
+        await alert.present();
+        return; // Menghentikan proses simpan agar modal tetap terbuka
+      }
+
+      // Skenario 3: Jika judul sudah diisi tapi catatan/konten masih kosong
+      if (trimmedTitle && !trimmedContent) {
+        const alert = await this.alertController.create({
+          header: 'Catatan Kosong',
+          message: 'Tolong isi konten catatan Anda terlebih dahulu.',
+          buttons: ['OK']
+        });
+        await alert.present();
+        return; // Menghentikan proses simpan agar modal tetap terbuka
+      }
+
+      // Skenario Sukses: Dua-duanya terisi lengkap, simpan aman terkendali!
+      this.selectedNote.title = trimmedTitle;
+      this.selectedNote.content = trimmedContent;
+
       const index = this.notes.findIndex(n => n.id === this.selectedNote!.id);
       if (index !== -1) {
         this.notes[index] = { ...this.selectedNote };
-        this.notes = [...this.notes]; 
-        this.saveToStorage(); 
-        
-        if (this.selectedNote.reminder) {
-          await this.scheduleNotification(this.selectedNote);
-        } else {
-          const notificationId = Math.floor(this.selectedNote.id / 1000);
-          await LocalNotifications.cancel({ notifications: [{ id: notificationId }] });
-        }
+      } else {
+        this.notes.push({ ...this.selectedNote });
+      }
+      
+      this.saveToStorage(); 
+      this.notes = [...this.notes]; 
+      
+      if (this.selectedNote.reminder) {
+        await this.scheduleNotification(this.selectedNote);
+      } else {
+        const notificationId = this.selectedNote.id % 2147483647;
+        await LocalNotifications.cancel({ notifications: [{ id: notificationId }] });
       }
     }
+    
     this.isModalOpen = false;
     this.selectedNote = null;
   }
@@ -214,7 +286,7 @@ export class HomePage implements OnInit {
   deleteNote(id: number) {
     this.notes = this.notes.filter(n => n.id !== id);
     this.saveToStorage();
-    LocalNotifications.cancel({ notifications: [{ id: Math.floor(id / 1000) }] });
+    LocalNotifications.cancel({ notifications: [{ id: id % 2147483647 }] });
     if (this.isModalOpen) this.isModalOpen = false;
   }
 
